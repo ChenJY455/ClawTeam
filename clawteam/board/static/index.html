@@ -5,33 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ClawTeam</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 
   :root {
-    --bg: #000000;
+    --bg: #07090d;
     --surface: #0a0a0a;
     --surface2: #111111;
     --surface3: #1a1a1a;
     --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.14);
     --border-hover: rgba(255,255,255,0.15);
     --text: #f5f5f7;
-    --text-secondary: #86868b;
-    --text-tertiary: #6e6e73;
+    --text-secondary: #b5b8c0;
+    --text-tertiary: #86868b;
     --accent: #ffffff;
     --green: #30d158;
     --orange: #ff9f0a;
     --red: #ff453a;
     --blue: #0a84ff;
     --purple: #bf5af2;
-    --radius: 12px;
-    --radius-sm: 8px;
+    --shadow: 0 18px 48px rgba(0,0,0,0.24);
+    --radius: 16px;
+    --radius-sm: 12px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: rgba(13,18,27,0.82);
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(144,160,183,0.26);
+    border-radius: 999px;
+    border: 2px solid rgba(13,18,27,0.82);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(144,160,183,0.4);
+  }
+
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg);
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:
+      radial-gradient(circle at top left, rgba(121,168,255,0.12), transparent 30%),
+      radial-gradient(circle at top right, rgba(207,155,255,0.10), transparent 28%),
+      linear-gradient(180deg, #0a0e15 0%, #07090d 100%);
     color: var(--text);
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
@@ -51,22 +76,24 @@ const { useState, useEffect, useRef, useMemo } = React;
 const S = {
   nav: {
     position: 'sticky', top: 0, zIndex: 100,
-    background: 'rgba(0,0,0,0.72)',
-    backdropFilter: 'saturate(180%) blur(20px)',
-    WebkitBackdropFilter: 'saturate(180%) blur(20px)',
-    borderBottom: '1px solid var(--border)',
-    padding: '0 32px', height: 52,
+    background: 'rgba(7,9,13,0.72)',
+    backdropFilter: 'saturate(160%) blur(24px)',
+    WebkitBackdropFilter: 'saturate(160%) blur(24px)',
+    borderBottom: '1px solid rgba(121,168,255,0.12)',
+    boxShadow: '0 1px 0 rgba(255,255,255,0.03)',
+    padding: '0 32px', height: 58,
     display: 'flex', alignItems: 'center', gap: 16,
   },
   navTitle: {
-    fontSize: 15, fontWeight: 600, letterSpacing: '-0.01em',
+    fontFamily: 'Fraunces, serif',
+    fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em',
     color: 'var(--text)',
   },
   select: {
-    background: 'var(--surface2)', color: 'var(--text)',
-    border: '1px solid var(--border)', borderRadius: 8,
-    padding: '6px 12px', fontSize: 13, outline: 'none',
-    cursor: 'pointer',
+    background: 'rgba(18,24,34,0.92)', color: 'var(--text)',
+    border: '1px solid var(--border)', borderRadius: 999,
+    padding: '8px 14px', fontSize: 13, outline: 'none',
+    cursor: 'pointer', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03)',
   },
   statusDot: (connected) => ({
     width: 8, height: 8, borderRadius: '50%', marginLeft: 'auto',
@@ -77,7 +104,7 @@ const S = {
     fontSize: 12, color: 'var(--text-tertiary)', marginLeft: 6,
   },
   container: {
-    maxWidth: 1200, margin: '0 auto', padding: '24px 32px',
+    maxWidth: 1360, margin: '0 auto', padding: '28px 32px 40px',
   },
 
   // Summary cards
@@ -90,7 +117,7 @@ const S = {
     border: '1px solid var(--border)',
     borderRadius: 'var(--radius)',
     padding: '20px 16px', textAlign: 'center',
-    transition: 'border-color 0.2s',
+    transition: 'border-color 0.2s, transform 0.2s',
   },
   summaryNum: (color) => ({
     fontSize: 32, fontWeight: 700, letterSpacing: '-0.02em',
@@ -109,25 +136,32 @@ const S = {
     borderRadius: 'var(--radius)',
     marginBottom: 20, overflow: 'hidden',
   },
+  fillSection: {
+    height: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+  },
   sectionHeader: {
-    padding: '14px 20px',
+    padding: '16px 20px',
     borderBottom: '1px solid var(--border)',
     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
   },
   sectionTitle: {
-    fontSize: 13, fontWeight: 600, color: 'var(--text)',
-    letterSpacing: '-0.01em',
+    fontFamily: 'Fraunces, serif',
+    fontSize: 18, fontWeight: 700, color: 'var(--text)',
+    letterSpacing: '-0.03em',
   },
   sectionBadge: {
-    fontSize: 11, fontWeight: 500, color: 'var(--text-tertiary)',
-    background: 'var(--surface3)', borderRadius: 10,
-    padding: '2px 8px',
+    fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)',
+    background: 'var(--surface3)', borderRadius: 999,
+    padding: '4px 10px',
+    border: '1px solid var(--border)',
   },
 
   // Members
   membersGrid: {
     display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-    gap: 12,
+    gap: 12, padding: 16,
   },
   memberCard: (selected) => ({
     appearance: 'none',
@@ -170,10 +204,150 @@ const S = {
   sectionSubtext: {
     fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4,
   },
+  sectionSubtextSingleLine: {
+    fontSize: 11,
+    color: 'var(--text-tertiary)',
+    marginTop: 6,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    letterSpacing: '0.01em',
+  },
+  splitGrid: {
+    display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 20, alignItems: 'stretch',
+  },
+  taskTopGrid: {
+    display: 'grid', gap: 20, alignItems: 'stretch',
+  },
+  lowerGrid: {
+    display: 'grid', gridTemplateColumns: '0.9fr 1.1fr', gap: 20, alignItems: 'stretch',
+  },
+  stack: {
+    display: 'grid', gap: 20,
+  },
+  membersSection: {
+    minHeight: 540,
+  },
+  messagesSection: {
+    minHeight: 360,
+  },
+  composeSection: {
+    minHeight: 160,
+  },
+  taskActionsGrid: {
+    display: 'grid', gap: 12,
+  },
+  insightsCardsGrid: {
+    display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 20,
+  },
+  compactInfoGrid: {
+    display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10,
+  },
+  compactList: {
+    display: 'grid', gap: 10,
+  },
+  insightsCard: {
+    minHeight: 280,
+  },
+  kanbanSection: {
+    minHeight: 420,
+  },
+  kanbanScroll: {
+    height: 420,
+    padding: 14,
+  },
+
+  // Compose
+  composeForm: {
+    display: 'grid', gap: 12, padding: 20,
+  },
+  fieldRow: {
+    display: 'grid', gap: 8,
+  },
+  fieldLabel: {
+    fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
+    letterSpacing: '0.06em', color: 'var(--text-tertiary)',
+  },
+  input: {
+    width: '100%', background: 'var(--surface2)', color: 'var(--text)',
+    border: '1px solid var(--border)', borderRadius: 12, padding: '11px 13px',
+    fontSize: 13, outline: 'none',
+  },
+  textarea: {
+    width: '100%', minHeight: 110, resize: 'vertical', background: 'var(--surface2)',
+    color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 12,
+    padding: '11px 13px', fontSize: 13, lineHeight: 1.6, outline: 'none',
+  },
+  buttonRow: {
+    display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap',
+  },
+  primaryButton: (disabled) => ({
+    appearance: 'none', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 999, padding: '10px 15px',
+    background: disabled ? 'rgba(255,255,255,0.12)' : 'linear-gradient(135deg, #f4f7fb 0%, #dbe7ff 100%)',
+    color: disabled ? 'var(--text-tertiary)' : '#08111d',
+    fontSize: 12, fontWeight: 700, cursor: disabled ? 'not-allowed' : 'pointer',
+    boxShadow: disabled ? 'none' : '0 10px 22px rgba(121,168,255,0.18)',
+  }),
+  secondaryButton: (active) => ({
+    appearance: 'none', border: `1px solid ${active ? 'rgba(10,132,255,0.45)' : 'var(--border)'}`,
+    borderRadius: 999, padding: '8px 12px', background: active ? 'rgba(10,132,255,0.08)' : 'var(--surface2)',
+    color: active ? 'var(--text)' : 'var(--text-secondary)', fontSize: 12, fontWeight: 600,
+    cursor: 'pointer',
+  }),
+  helperText: {
+    fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5,
+  },
+  successText: {
+    fontSize: 12, color: 'var(--green)', lineHeight: 1.5,
+    padding: '10px 12px', borderRadius: 12,
+    background: 'rgba(47,212,122,0.12)', border: '1px solid rgba(47,212,122,0.16)',
+  },
+  errorText: {
+    fontSize: 12, color: 'var(--red)', lineHeight: 1.5,
+    padding: '10px 12px', borderRadius: 12,
+    background: 'rgba(255,107,99,0.12)', border: '1px solid rgba(255,107,99,0.16)',
+  },
+
+  // Insights
+  insightGrid: {
+    display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12,
+  },
+  metricCard: {
+    background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)',
+    padding: '14px 16px',
+  },
+  metricValue: {
+    fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text)',
+  },
+  metricLabel: {
+    fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: 4,
+  },
+  metricSubtext: {
+    fontSize: 12, color: 'var(--text-secondary)', marginTop: 6, lineHeight: 1.5,
+  },
+  list: {
+    display: 'grid', gap: 8,
+  },
+  listItem: {
+    background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)',
+    padding: '12px 14px',
+  },
+  listTitle: {
+    fontSize: 13, fontWeight: 600, color: 'var(--text)',
+  },
+  listMeta: {
+    fontSize: 11, color: 'var(--text-tertiary)', marginTop: 4, lineHeight: 1.5,
+  },
+  severity: (level) => ({
+    display: 'inline-flex', alignItems: 'center', borderRadius: 999, padding: '2px 8px',
+    fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em',
+    background: level === 'high' ? 'rgba(255,69,58,0.14)' : 'rgba(255,159,10,0.14)',
+    color: level === 'high' ? 'var(--red)' : 'var(--orange)',
+  }),
 
   // Messages
   msgList: {
-    maxHeight: 360, overflowY: 'auto',
+    flex: 1, minHeight: 0, maxHeight: 420, overflowY: 'auto',
   },
   msgControls: {
     display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
@@ -265,8 +439,8 @@ const S = {
 
   // Kanban
   kanban: {
-    display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)',
-    gap: 12,
+    display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+    gap: 14,
   },
   kanbanCol: {
     background: 'var(--surface)',
@@ -275,21 +449,26 @@ const S = {
     minHeight: 200, overflow: 'hidden',
   },
   kanbanHeader: (color) => ({
-    padding: '12px 16px',
+    padding: '13px 16px',
     borderBottom: `2px solid ${color}`,
     fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
     letterSpacing: '0.06em', color: color,
     display: 'flex', justifyContent: 'space-between',
   }),
-  kanbanBody: { padding: 8 },
-  taskCard: {
-    background: 'var(--surface2)',
-    border: '1px solid var(--border)',
+  kanbanBody: { padding: 14, maxHeight: 334, overflowY: 'auto' },
+  taskCard: (selected) => ({
+    appearance: 'none',
+    width: '100%',
+    display: 'block',
+    textAlign: 'left',
+    background: selected ? 'rgba(10,132,255,0.08)' : 'var(--surface2)',
+    border: selected ? '1px solid rgba(10,132,255,0.45)' : '1px solid var(--border)',
     borderRadius: 'var(--radius-sm)',
-    padding: '10px 12px', marginBottom: 6,
-    transition: 'border-color 0.15s',
-    cursor: 'default',
-  },
+    padding: '12px 13px',
+    marginBottom: 10,
+    transition: 'border-color 0.15s, background 0.15s, transform 0.15s',
+    cursor: 'pointer',
+  }),
   taskId: {
     fontSize: 11, fontFamily: 'SF Mono, Menlo, monospace',
     color: 'var(--text-tertiary)',
@@ -370,11 +549,11 @@ function formatMessageTime(timestamp) {
 
 function Members({ members, selectedMemberKey, onSelectMember }) {
   return (
-    <div style={S.section}>
+    <div style={{...S.section, ...S.fillSection, ...S.membersSection}}>
       <div style={S.sectionHeader}>
         <div>
           <div style={S.sectionTitle}>Members</div>
-          <div style={S.sectionSubtext}>Click an inbox to inspect that member&apos;s received and sent history.</div>
+          <div style={S.sectionSubtextSingleLine}>Click an inbox to inspect that member&apos;s received and sent history.</div>
         </div>
         <span style={S.sectionBadge}>{members.length}</span>
       </div>
@@ -405,6 +584,113 @@ function Members({ members, selectedMemberKey, onSelectMember }) {
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function ComposeMessage({ teamName, members, selectedMemberKey }) {
+  const [mode, setMode] = useState('direct');
+  const [target, setTarget] = useState('');
+  const [content, setContent] = useState('');
+  const [status, setStatus] = useState({ type: '', text: '' });
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const selectedMember = members.find(member => member.memberKey === selectedMemberKey);
+    if (selectedMember) {
+      setMode('direct');
+      setTarget(selectedMember.name);
+    }
+  }, [members, selectedMemberKey]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setStatus({ type: '', text: '' });
+    if (!teamName) return;
+    if (mode === 'direct' && !target) {
+      setStatus({ type: 'error', text: 'Select a member to message.' });
+      return;
+    }
+    if (!content.trim()) {
+      setStatus({ type: 'error', text: 'Enter a message.' });
+      return;
+    }
+
+    const endpoint = mode === 'broadcast'
+      ? `/api/team/${encodeURIComponent(teamName)}/broadcast`
+      : `/api/team/${encodeURIComponent(teamName)}/message`;
+    const body = mode === 'broadcast'
+      ? { content: content.trim() }
+      : { to: target, content: content.trim() };
+
+    setSubmitting(true);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload.error || 'Failed to send message');
+      }
+      setContent('');
+      setStatus({
+        type: 'success',
+        text: mode === 'broadcast'
+          ? `Broadcast sent to ${payload.count || 0} member(s).`
+          : 'Message sent.',
+      });
+    } catch (error) {
+      setStatus({ type: 'error', text: error.message || 'Failed to send message' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div style={{...S.section, ...S.fillSection, ...S.composeSection}}>
+      <div style={S.sectionHeader}>
+        <div>
+          <div style={S.sectionTitle}>Compose</div>
+          <div style={S.sectionSubtextSingleLine}>Send a direct message to one agent or broadcast to the whole team.</div>
+        </div>
+      </div>
+      <form style={S.composeForm} onSubmit={handleSubmit}>
+        <div style={S.buttonRow}>
+          <button type="button" style={S.secondaryButton(mode === 'direct')} onClick={() => setMode('direct')}>Direct</button>
+          <button type="button" style={S.secondaryButton(mode === 'broadcast')} onClick={() => setMode('broadcast')}>Broadcast</button>
+        </div>
+        {mode === 'direct' && (
+          <div style={S.fieldRow}>
+            <label style={S.fieldLabel}>Recipient</label>
+            <select style={S.input} value={target} onChange={e => setTarget(e.target.value)}>
+              <option value="">Select member</option>
+              {members.map(member => (
+                <option key={member.memberKey} value={member.name}>{member.name}{member.user ? ` (${member.user})` : ''}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div style={S.fieldRow}>
+          <label style={S.fieldLabel}>Message</label>
+          <textarea
+            style={S.textarea}
+            value={content}
+            onChange={e => setContent(e.target.value)}
+            placeholder={mode === 'broadcast' ? 'Share an update with the team' : 'Tell this agent what to do next'}
+          />
+        </div>
+        <div style={S.buttonRow}>
+          <button type="submit" style={S.primaryButton(submitting)} disabled={submitting}>
+            {submitting ? 'Sending…' : mode === 'broadcast' ? 'Send broadcast' : 'Send message'}
+          </button>
+          <span style={S.helperText}>Messages are sent as <code>web</code> and show up in the live timeline.</span>
+        </div>
+        {status.text && (
+          <div style={status.type === 'error' ? S.errorText : S.successText}>{status.text}</div>
+        )}
+      </form>
     </div>
   );
 }
@@ -444,11 +730,11 @@ function Messages({ messages, members, selectedMemberKey, selectedMode, onChange
   ];
 
   return (
-    <div style={S.section}>
+    <div style={{...S.section, ...S.fillSection, ...S.messagesSection}}>
       <div style={S.sectionHeader}>
         <div>
           <div style={S.sectionTitle}>Message History</div>
-          <div style={S.sectionSubtext}>
+          <div style={S.sectionSubtextSingleLine}>
             {selectedMember
               ? `Viewing ${selectedMember.name}${selectedMember.user ? ` (${selectedMember.user})` : ''} · ${modeText[selectedMode] || selectedMode}.`
               : 'Team-wide event log. Select a member inbox to switch perspective.'}
@@ -511,22 +797,273 @@ function Messages({ messages, members, selectedMemberKey, selectedMode, onChange
   );
 }
 
-function TaskCard({ task, status }) {
+function formatTokens(value) {
+  const number = Number(value || 0);
+  return number.toLocaleString();
+}
+
+function formatCents(value) {
+  const cents = Number(value || 0);
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+function TaskCard({ task, status, selectedTaskId, onSelectTask }) {
+  const selected = selectedTaskId === task.id;
   return (
-    <div style={S.taskCard}
+    <button
+      type="button"
+      style={S.taskCard(selected)}
+      onClick={() => onSelectTask(task)}
       onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'}
-      onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}>
+      onMouseLeave={e => e.currentTarget.style.borderColor = selected ? 'rgba(10,132,255,0.45)' : 'rgba(255,255,255,0.08)'}>
       <div style={S.taskId}>#{(task.id || '').slice(0, 8)}</div>
       <div style={S.taskSubject}>{task.subject || ''}</div>
       <div style={S.taskOwner}>{task.owner || '-'}</div>
       {status === 'blocked' && task.blockedBy && task.blockedBy.length > 0 && (
         <div style={S.taskBlocked}>blocked by: {task.blockedBy.join(', ')}</div>
       )}
+    </button>
+  );
+}
+
+function formatDateTime(timestamp) {
+  if (!timestamp) return '—';
+  const date = timestamp.slice(0, 10);
+  const time = timestamp.slice(11, 16);
+  return [date, time].filter(Boolean).join(' ');
+}
+
+function TaskDetails({ teamName, task, members }) {
+  const [status, setStatus] = useState('');
+  const [owner, setOwner] = useState('');
+  const [priority, setPriority] = useState('');
+  const [description, setDescription] = useState('');
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setStatus(task?.status || '');
+    setOwner(task?.owner || members[0]?.name || '');
+    setPriority(task?.priority || 'medium');
+    setDescription(task?.description || '');
+    setFeedback({ type: '', text: '' });
+  }, [task, members]);
+
+  async function handleUpdate(event) {
+    event.preventDefault();
+    if (!task || !teamName) return;
+    setSubmitting(true);
+    setFeedback({ type: '', text: '' });
+    try {
+      const response = await fetch(`/api/team/${encodeURIComponent(teamName)}/tasks/${encodeURIComponent(task.id)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, owner, priority, description }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload.error || 'Failed to update task');
+      }
+      setFeedback({ type: 'success', text: 'Task updated.' });
+    } catch (error) {
+      setFeedback({ type: 'error', text: error.message || 'Failed to update task' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div style={S.section}>
+      <div style={S.sectionHeader}>
+        <div>
+          <div style={S.sectionTitle}>Task details</div>
+          <div style={S.sectionSubtextSingleLine}>{task ? 'Selected task metadata and dependencies.' : 'Select a task card to inspect details.'}</div>
+        </div>
+      </div>
+      <div style={S.composeForm}>
+        {task ? (
+          <>
+            <div style={S.fieldRow}>
+              <span style={S.fieldLabel}>Task</span>
+              <div style={S.helperText}>#{task.id || '-'} · {task.subject || '-'}</div>
+            </div>
+            <div style={S.insightGrid}>
+              <div style={S.metricCard}>
+                <div style={S.metricValue}>{task.status || '-'}</div>
+                <div style={S.metricLabel}>Status</div>
+              </div>
+              <div style={S.metricCard}>
+                <div style={S.metricValue}>{task.priority || 'medium'}</div>
+                <div style={S.metricLabel}>Priority</div>
+              </div>
+            </div>
+            <div style={S.fieldRow}>
+              <span style={S.fieldLabel}>Owner</span>
+              <div style={S.helperText}>{task.owner || 'Unassigned'}</div>
+            </div>
+            <div style={S.fieldRow}>
+              <span style={S.fieldLabel}>Description</span>
+              <div style={S.helperText}>{task.description || 'No description'}</div>
+            </div>
+            <div style={S.insightGrid}>
+              <div style={S.listItem}>
+                <div style={S.listTitle}>Blocked by</div>
+                <div style={S.listMeta}>{task.blockedBy && task.blockedBy.length ? task.blockedBy.join(', ') : 'None'}</div>
+              </div>
+              <div style={S.listItem}>
+                <div style={S.listTitle}>Blocks</div>
+                <div style={S.listMeta}>{task.blocks && task.blocks.length ? task.blocks.join(', ') : 'None'}</div>
+              </div>
+            </div>
+            <div style={S.insightGrid}>
+              <div style={S.listItem}>
+                <div style={S.listTitle}>Locked by</div>
+                <div style={S.listMeta}>{task.lockedBy || '—'}</div>
+              </div>
+              <div style={S.listItem}>
+                <div style={S.listTitle}>Locked at</div>
+                <div style={S.listMeta}>{formatDateTime(task.lockedAt)}</div>
+              </div>
+            </div>
+            <div style={S.insightGrid}>
+              <div style={S.listItem}>
+                <div style={S.listTitle}>Created</div>
+                <div style={S.listMeta}>{formatDateTime(task.createdAt)}</div>
+              </div>
+              <div style={S.listItem}>
+                <div style={S.listTitle}>Updated</div>
+                <div style={S.listMeta}>{formatDateTime(task.updatedAt)}</div>
+              </div>
+            </div>
+            <form style={S.taskActionsGrid} onSubmit={handleUpdate}>
+              <div style={S.insightGrid}>
+                <div style={S.fieldRow}>
+                  <label style={S.fieldLabel}>Status</label>
+                  <select style={S.input} value={status} onChange={e => setStatus(e.target.value)}>
+                    <option value="pending">pending</option>
+                    <option value="in_progress">in_progress</option>
+                    <option value="blocked">blocked</option>
+                    <option value="completed">completed</option>
+                  </select>
+                </div>
+                <div style={S.fieldRow}>
+                  <label style={S.fieldLabel}>Priority</label>
+                  <select style={S.input} value={priority} onChange={e => setPriority(e.target.value)}>
+                    <option value="low">low</option>
+                    <option value="medium">medium</option>
+                    <option value="high">high</option>
+                    <option value="urgent">urgent</option>
+                  </select>
+                </div>
+              </div>
+              <div style={S.fieldRow}>
+                <label style={S.fieldLabel}>Owner</label>
+                <select style={S.input} value={owner} onChange={e => setOwner(e.target.value)}>
+                  {!members.length && <option value="">No members available</option>}
+                  <option value="">Unassigned</option>
+                  {members.map(member => (
+                    <option key={member.memberKey} value={member.name}>{member.name}{member.user ? ` (${member.user})` : ''}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={S.fieldRow}>
+                <label style={S.fieldLabel}>Description</label>
+                <textarea style={S.textarea} value={description} onChange={e => setDescription(e.target.value)} />
+              </div>
+              <div style={S.buttonRow}>
+                <button type="submit" style={S.primaryButton(submitting)} disabled={submitting}>
+                  {submitting ? 'Saving…' : 'Save task'}
+                </button>
+              </div>
+              {feedback.text && (
+                <div style={feedback.type === 'error' ? S.errorText : S.successText}>{feedback.text}</div>
+              )}
+            </form>
+          </>
+        ) : (
+          <div style={S.msgEmpty}>Pick any task card in the kanban to open its details.</div>
+        )}
+      </div>
     </div>
   );
 }
 
-function Kanban({ tasks }) {
+function Insights({ cost = {}, conflicts = {} }) {
+  const byAgentEntries = Object.entries(cost.byAgent || {}).sort((a, b) => (b[1]?.total_cost_cents || 0) - (a[1]?.total_cost_cents || 0)).slice(0, 2);
+  const overlaps = (conflicts.overlaps || []).slice(0, 2);
+  return (
+    <div style={S.insightsCardsGrid}>
+      <div style={{...S.section, ...S.insightsCard}}>
+        <div style={S.sectionHeader}>
+          <div>
+            <div style={S.sectionTitle}>Cost</div>
+            <div style={S.sectionSubtextSingleLine}>Live token and spend totals collected by the board backend.</div>
+          </div>
+        </div>
+        <div style={S.composeForm}>
+          <div style={S.compactInfoGrid}>
+            <div style={S.metricCard}>
+              <div style={S.metricValue}>{formatCents(cost.totalCostCents)}</div>
+              <div style={S.metricLabel}>Total cost</div>
+            </div>
+            <div style={S.metricCard}>
+              <div style={S.metricValue}>{formatTokens(cost.eventCount)}</div>
+              <div style={S.metricLabel}>Events</div>
+            </div>
+          </div>
+          {byAgentEntries.length > 0 ? (
+            <div style={S.compactList}>
+              {byAgentEntries.map(([agent, summary]) => (
+                <div key={agent} style={S.listItem}>
+                  <div style={S.listTitle}>{agent}</div>
+                  <div style={S.listMeta}>{formatCents(summary.total_cost_cents)}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={S.msgEmpty}>No cost data yet.</div>
+          )}
+        </div>
+      </div>
+      <div style={{...S.section, ...S.insightsCard}}>
+        <div style={S.sectionHeader}>
+          <div>
+            <div style={S.sectionTitle}>Conflicts</div>
+            <div style={S.sectionSubtextSingleLine}>Workspace overlap signals already collected by the board backend.</div>
+          </div>
+        </div>
+        <div style={S.composeForm}>
+          <div style={S.compactInfoGrid}>
+            <div style={S.metricCard}>
+              <div style={S.metricValue}>{conflicts.totalOverlaps || 0}</div>
+              <div style={S.metricLabel}>Overlaps</div>
+            </div>
+            <div style={S.metricCard}>
+              <div style={S.metricValue}>{conflicts.highSeverity || 0}</div>
+              <div style={S.metricLabel}>High severity</div>
+            </div>
+          </div>
+          {overlaps.length > 0 ? (
+            <div style={S.compactList}>
+              {overlaps.map((item, index) => (
+                <div key={`${item.file}-${index}`} style={S.listItem}>
+                  <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}>
+                    <div style={S.listTitle}>{item.file}</div>
+                    <span style={S.severity(item.severity)}>{item.severity}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={S.msgEmpty}>No workspace overlaps detected.</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Kanban({ tasks, selectedTaskId, onSelectTask }) {
   const cols = [
     { key: 'pending', label: 'Pending', color: 'var(--orange)' },
     { key: 'in_progress', label: 'In Progress', color: 'var(--blue)' },
@@ -534,37 +1071,65 @@ function Kanban({ tasks }) {
     { key: 'blocked', label: 'Blocked', color: 'var(--red)' },
   ];
   return (
-    <div style={S.kanban}>
-      {cols.map(col => {
-        const items = tasks[col.key] || [];
-        return (
-          <div key={col.key} style={S.kanbanCol}>
-            <div style={S.kanbanHeader(col.color)}>
-              <span>{col.label}</span>
-              <span>{items.length}</span>
-            </div>
-            <div style={S.kanbanBody}>
-              {items.length === 0 ? (
-                <div style={S.emptyCol}>&mdash;</div>
-              ) : items.map(t => (
-                <TaskCard key={t.id} task={t} status={col.key} />
-              ))}
-            </div>
-          </div>
-        );
-      })}
+    <div style={{...S.section, ...S.kanbanSection}}>
+      <div style={S.sectionHeader}>
+        <div>
+          <div style={S.sectionTitle}>Task list</div>
+          <div style={S.sectionSubtextSingleLine}>Scroll through the board while keeping the task controls aligned on the right.</div>
+        </div>
+      </div>
+      <div style={S.kanbanScroll}>
+        <div style={S.kanban}>
+          {cols.map(col => {
+            const items = tasks[col.key] || [];
+            return (
+              <div key={col.key} style={S.kanbanCol}>
+                <div style={S.kanbanHeader(col.color)}>
+                  <span>{col.label}</span>
+                  <span>{items.length}</span>
+                </div>
+                <div style={S.kanbanBody}>
+                  {items.length === 0 ? (
+                    <div style={S.emptyCol}>&mdash;</div>
+                  ) : items.map(t => (
+                    <TaskCard
+                      key={t.id}
+                      task={t}
+                      status={col.key}
+                      selectedTaskId={selectedTaskId}
+                      onSelectTask={onSelectTask}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
 
 function Dashboard({ data }) {
-  const { team, members = [], tasks = {}, taskSummary = {}, messages = [] } = data;
+  const { team, members = [], tasks = {}, taskSummary = {}, messages = [], cost = {}, conflicts = {} } = data;
   const [selectedMemberKey, setSelectedMemberKey] = useState('');
   const [selectedMode, setSelectedMode] = useState('all');
+  const [selectedTaskId, setSelectedTaskId] = useState('');
+
+  const allTasks = useMemo(() => {
+    const groups = Object.values(tasks || {});
+    return groups.flat();
+  }, [tasks]);
+
+  const selectedTask = useMemo(
+    () => allTasks.find(task => task.id === selectedTaskId) || null,
+    [allTasks, selectedTaskId]
+  );
 
   useEffect(() => {
     setSelectedMemberKey('');
     setSelectedMode('all');
+    setSelectedTaskId('');
   }, [team.name]);
 
   useEffect(() => {
@@ -574,9 +1139,19 @@ function Dashboard({ data }) {
     }
   }, [members, selectedMemberKey]);
 
+  useEffect(() => {
+    if (selectedTaskId && !allTasks.some(task => task.id === selectedTaskId)) {
+      setSelectedTaskId('');
+    }
+  }, [allTasks, selectedTaskId]);
+
   function handleSelectMember(memberKey) {
     setSelectedMemberKey(current => current === memberKey ? '' : memberKey);
     setSelectedMode('all');
+  }
+
+  function handleSelectTask(task) {
+    setSelectedTaskId(current => current === task.id ? '' : task.id);
   }
 
   return (
@@ -589,19 +1164,31 @@ function Dashboard({ data }) {
         </span>
       </div>
       <SummaryCards summary={taskSummary} />
-      <Members members={members} selectedMemberKey={selectedMemberKey} onSelectMember={handleSelectMember} />
-      <Messages
-        messages={messages}
-        members={members}
-        selectedMemberKey={selectedMemberKey}
-        selectedMode={selectedMode}
-        onChangeMode={setSelectedMode}
-        onClearMember={() => {
-          setSelectedMemberKey('');
-          setSelectedMode('all');
-        }}
-      />
-      <Kanban tasks={tasks} />
+      <div style={S.taskTopGrid}>
+        <Kanban tasks={tasks} selectedTaskId={selectedTaskId} onSelectTask={handleSelectTask} />
+      </div>
+      <div style={{height: 20}} />
+      <TaskDetails teamName={team.name} task={selectedTask} members={members} />
+      <div style={{height: 20}} />
+      <Insights cost={cost} conflicts={conflicts} />
+      <div style={{height: 20}} />
+      <div style={S.lowerGrid}>
+        <Members members={members} selectedMemberKey={selectedMemberKey} onSelectMember={handleSelectMember} />
+        <div style={S.stack}>
+          <Messages
+            messages={messages}
+            members={members}
+            selectedMemberKey={selectedMemberKey}
+            selectedMode={selectedMode}
+            onChangeMode={setSelectedMode}
+            onClearMember={() => {
+              setSelectedMemberKey('');
+              setSelectedMode('all');
+            }}
+          />
+          <ComposeMessage teamName={team.name} members={members} selectedMemberKey={selectedMemberKey} />
+        </div>
+      </div>
     </div>
   );
 }

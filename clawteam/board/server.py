@@ -10,6 +10,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from clawteam.board.collector import BoardCollector
+from clawteam.team.mailbox import MailboxManager
+from clawteam.team.manager import TeamManager
+from clawteam.team.models import TaskPriority, TaskStatus
+from clawteam.team.tasks import TaskStore
 
 _STATIC_DIR = Path(__file__).parent / "static"
 
@@ -68,6 +72,33 @@ class BoardHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def do_POST(self):
+        path = self.path.split("?")[0]
+        if not path.startswith("/api/team/"):
+            self.send_error(404)
+            return
+
+        suffix = path[len("/api/team/"):].strip("/")
+        if not suffix:
+            self.send_error(400, "Team name required")
+            return
+
+        parts = suffix.split("/")
+        if len(parts) == 2:
+            team_name, action = parts
+            if action == "message":
+                self._handle_send_message(team_name)
+                return
+            if action == "broadcast":
+                self._handle_broadcast(team_name)
+                return
+        elif len(parts) == 3:
+            team_name, collection, task_id = parts
+            if collection == "tasks":
+                self._handle_update_task(team_name, task_id)
+                return
+        self.send_error(404)
+
     def _serve_static(self, filename: str, content_type: str):
         filepath = _STATIC_DIR / filename
         if not filepath.exists():
@@ -80,14 +111,149 @@ class BoardHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
-    def _serve_json(self, data):
+    def _serve_json(self, data, status: int = 200):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
+
+    def _read_json_body(self) -> dict:
+        content_length = int(self.headers.get("Content-Length", "0") or "0")
+        raw = self.rfile.read(content_length) if content_length > 0 else b"{}"
+        try:
+            data = json.loads(raw.decode("utf-8") or "{}")
+        except json.JSONDecodeError as exc:
+            raise ValueError("Invalid JSON body") from exc
+        if not isinstance(data, dict):
+            raise ValueError("JSON body must be an object")
+        return data
+
+    def _validate_team(self, team_name: str):
+        config = TeamManager.get_team(team_name)
+        if not config:
+            raise ValueError(f"Team '{team_name}' not found")
+        return config
+
+    def _message_sender(self) -> str:
+        return "web"
+
+    def _handle_send_message(self, team_name: str):
+        try:
+            config = self._validate_team(team_name)
+            payload = self._read_json_body()
+            to = str(payload.get("to") or "").strip()
+            content = str(payload.get("content") or "").strip()
+            if not to:
+                raise ValueError("Recipient is required")
+            if not content:
+                raise ValueError("Message content is required")
+            if len(content) > 4000:
+                raise ValueError("Message content is too long")
+            resolved_member = TeamManager.get_member(team_name, to)
+            if resolved_member is None:
+                matches = [member for member in config.members if TeamManager.inbox_name_for(member) == to]
+                if len(matches) == 1:
+                    resolved_member = matches[0]
+            if resolved_member is None:
+                raise ValueError(f"Agent '{to}' not found in team '{team_name}'")
+
+            msg = MailboxManager(team_name).send(
+                from_agent=self._message_sender(),
+                to=to,
+                content=content,
+            )
+            self.team_cache._entries.pop(team_name, None)
+            self._serve_json(json.loads(msg.model_dump_json(by_alias=True, exclude_none=True)), status=201)
+        except ValueError as exc:
+            self._serve_json({"error": str(exc)}, status=400)
+
+    def _handle_broadcast(self, team_name: str):
+        try:
+            self._validate_team(team_name)
+            payload = self._read_json_body()
+            content = str(payload.get("content") or "").strip()
+            if not content:
+                raise ValueError("Message content is required")
+            if len(content) > 4000:
+                raise ValueError("Message content is too long")
+
+            messages = MailboxManager(team_name).broadcast(
+                from_agent=self._message_sender(),
+                content=content,
+            )
+            self.team_cache._entries.pop(team_name, None)
+            self._serve_json(
+                {
+                    "count": len(messages),
+                    "recipients": [m.to for m in messages],
+                },
+                status=201,
+            )
+        except ValueError as exc:
+            self._serve_json({"error": str(exc)}, status=400)
+
+    def _task_store(self, team_name: str) -> TaskStore:
+        self._validate_team(team_name)
+        return TaskStore(team_name)
+
+    def _coerce_priority(self, value: str | None) -> TaskPriority | None:
+        if value in (None, ""):
+            return None
+        try:
+            return TaskPriority(value)
+        except ValueError as exc:
+            raise ValueError("Invalid priority") from exc
+
+    def _coerce_status(self, value: str | None) -> TaskStatus | None:
+        if value in (None, ""):
+            return None
+        try:
+            return TaskStatus(value)
+        except ValueError as exc:
+            raise ValueError("Invalid status") from exc
+
+    def _handle_update_task(self, team_name: str, task_id: str):
+        try:
+            payload = self._read_json_body()
+            status = self._coerce_status(str(payload.get("status") or "").strip() or None)
+            owner = payload.get("owner")
+            description = payload.get("description")
+            priority = self._coerce_priority(str(payload.get("priority") or "").strip() or None)
+
+            owner_value = None
+            if owner is not None:
+                owner_value = str(owner).strip()
+                if owner_value and TeamManager.get_member(team_name, owner_value) is None:
+                    raise ValueError(f"Agent '{owner_value}' not found in team '{team_name}'")
+            description_value = None
+            if description is not None:
+                description_value = str(description).strip()
+                if len(description_value) > 4000:
+                    raise ValueError("Task description is too long")
+
+            if status is None and owner is None and description is None and priority is None:
+                raise ValueError("No supported task fields provided")
+
+            caller = self._message_sender() if status == TaskStatus.in_progress else ""
+            task = self._task_store(team_name).update(
+                task_id=task_id,
+                status=status,
+                owner=owner_value,
+                description=description_value,
+                priority=priority,
+                caller=caller,
+                force=False,
+            )
+            if task is None:
+                self._serve_json({"error": f"Task '{task_id}' not found"}, status=404)
+                return
+            self.team_cache._entries.pop(team_name, None)
+            self._serve_json(json.loads(task.model_dump_json(by_alias=True, exclude_none=True)))
+        except ValueError as exc:
+            self._serve_json({"error": str(exc)}, status=400)
 
     def _serve_team(self, team_name: str):
         try:
